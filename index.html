@@ -10,14 +10,14 @@
 <title>gute dinge des tages</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;1,9..40,400&display=swap" rel="stylesheet">
 <style>
 :root {
   --bg: #f7f7f7;
   --ink: #111111;
   --soft: #9b9b9b;
   --line: #e2e2e2;
-  --head: 196px;                       /* Höhe des Kopfbereichs */
+  --head: 220px;                       /* Höhe des Kopfbereichs (+24px Weißraum über der Eingabe) */
   --cols: minmax(16px, 1fr) 83px 83px minmax(0, 337px) minmax(0, 337px) 92px minmax(16px, 1fr);
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
@@ -33,7 +33,7 @@
 html { scroll-padding-top: env(safe-area-inset-top, 0px); }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
-  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-family: "DM Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
   font-size: 14px; line-height: 1.25; -webkit-font-smoothing: antialiased;
 }
 button, input, textarea { font: inherit; color: inherit; }
@@ -181,7 +181,7 @@ footer button { border: 0; background: none; padding: 0; color: var(--soft); cur
 @media (max-width: 820px) {
   :root { --cols: 74px minmax(0, 1fr) minmax(0, 1fr); --head: auto; }
   .rules { display: none; }
-  .top { height: auto; display: grid; grid-template-columns: 1fr auto; row-gap: 96px; padding: 10px 0 10px; }
+  .top { height: auto; display: grid; grid-template-columns: 1fr auto; row-gap: 120px; padding: 10px 0 10px; }
   .top .count { grid-column: 1; grid-row: 1; padding-top: 0; }
   .top .compose, .top .backtitle { grid-column: 1 / -1; grid-row: 2; }
   .tools .nav { grid-column: 3; gap: 0; border-left: 0; }
