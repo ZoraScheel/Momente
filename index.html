@@ -147,7 +147,7 @@ button, input, textarea { font: inherit; color: inherit; }
 .col button.none:hover { color: var(--soft); }
 .col button.none:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 /* neu: punkt hinter einträgen der anderen, die man noch nicht gesehen hat */
-.col .new { display: inline-block; width: 6px; height: 6px; margin-left: 10px; border-radius: 50%; background: #f2c063; vertical-align: middle; position: relative; top: -1px; }
+.col .new { display: inline-block; width: 6px; height: 6px; margin-left: 10px; border-radius: 50%; background: #0077FF; vertical-align: middle; position: relative; top: -1px; }
 .col textarea.edit {
   display: block; width: 100%; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0;
   background: transparent; padding: 0 0 2px; resize: none; overflow: hidden; line-height: inherit; -webkit-appearance: none;
@@ -181,7 +181,8 @@ footer button { border: 0; background: none; padding: 0; color: var(--soft); cur
 @media (max-width: 820px) {
   :root { --cols: 74px minmax(0, 1fr) minmax(0, 1fr); --head: auto; }
   .rules { display: none; }
-  .top { height: auto; display: grid; grid-template-columns: 1fr auto; row-gap: 120px; padding: 10px 0 10px; }
+  .top { height: auto; display: grid; grid-template-columns: 1fr auto; row-gap: 120px; padding: 26px 0 10px; }   /* 16px weiter runter */
+  .top .backtitle { font-size: 19px; }
   .top .count { grid-column: 1; grid-row: 1; padding-top: 0; }
   .top .compose, .top .backtitle { grid-column: 1 / -1; grid-row: 2; }
   .tools .nav { grid-column: 3; gap: 0; border-left: 0; }
@@ -203,15 +204,15 @@ footer button { border: 0; background: none; padding: 0; color: var(--soft); cur
   /* Jahre auf dem Handy: Burger oben rechts, Liste als ganze Seite */
   .yearsbar { top: 0; bottom: auto; }
   .yearsbar > .ycol { grid-column: 1 / -1; position: static; height: 0; }
-  .burger { left: auto; right: 4px; top: -3px; width: 44px; height: 44px; }
+  .burger { left: auto; right: 4px; top: 13px; width: 44px; height: 44px; }
   .burger i { left: 14px; }
   .burger i:nth-child(1) { top: 16px; }
   .burger i:nth-child(2) { top: 21px; }
   .burger i:nth-child(3) { top: 26px; }
-  .yopen .burger { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 7px); }
+  .yopen .burger { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 23px); }
   .ylist {
     position: fixed; inset: 0; z-index: 1; overflow-y: auto; background: var(--bg);
-    padding: calc(env(safe-area-inset-top, 0px) + 64px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);
+    padding: calc(env(safe-area-inset-top, 0px) + 80px) 14px calc(env(safe-area-inset-bottom, 0px) + 24px);
   }
   .ylist li { height: 64px; }
   .ylist button { font-size: 13px; }
@@ -335,6 +336,7 @@ function el(tag, cls, text) {
 /* ---------- Tag wählen ---------- */
 dateEl.max = ago(0);
 function setDate(v) {
+  if (!v || v > ago(0)) v = ago(0);                      // keine zukünftigen tage
   selected = v;
   document.querySelectorAll(".when button[data-ago]").forEach((b) =>
     b.setAttribute("aria-pressed", String(ago(+b.dataset.ago) === v)));
@@ -350,13 +352,18 @@ function picked(v) {
 }
 document.querySelectorAll(".when button[data-ago]").forEach((b) =>
   b.addEventListener("click", () => picked(ago(+b.dataset.ago))));
-dateEl.addEventListener("change", () => { if (dateEl.value) picked(dateEl.value); });
+dateEl.addEventListener("change", () => {
+  if (!dateEl.value) return;
+  if (dateEl.value > ago(0)) { dateEl.value = ago(0); status("zukünftige tage gehen nicht"); }
+  picked(dateEl.value);
+});
 
 // "anderer tag" öffnet den Kalender von macOS bzw. iOS
 let pickerOpen = false;
 function closePicker() { if (pickerOpen) { pickerOpen = false; dateEl.blur(); } }
 $("#otherBtn").addEventListener("click", (e) => {
   if (pickerOpen) { closePicker(); return; }             // zweiter klick schließt
+  dateEl.max = ago(0);                                    // falls die app über mitternacht offen war
   dateEl.value = selected;
   dateEl.focus({ preventScroll: true });
   pickerOpen = true;
@@ -379,6 +386,7 @@ textEl.addEventListener("keydown", async (e) => {
   e.preventDefault();
   const text = textEl.value.trim();
   if (!text || !Store.ready()) return;
+  if (selected > ago(0)) { setDate(ago(0)); status("zukünftige tage gehen nicht"); return; }
   textEl.disabled = true;
   status("speichere …");
   try {
@@ -446,12 +454,23 @@ function editor(date, text) {
   });
   save.addEventListener("click", commit);
   cancel.addEventListener("click", stop);
-  del.addEventListener("click", () => {
-    if (!del.classList.contains("sure")) { del.classList.add("sure"); del.textContent = "wirklich löschen?"; return; }
+  // löschen: erster tipp fragt nach, zweiter tipp löscht.
+  // die nachfrage hängt an einer variable statt an der klasse und reagiert schon auf pointerdown,
+  // damit iOS den ersten tipp nicht beim schließen der tastatur "verschluckt".
+  let sure = false, lastTap = 0;
+  function tapDelete(e) {
+    e.preventDefault();
+    const now = Date.now();
+    if (now - lastTap < 350) return;                     // pointerdown + click desselben tipps nur einmal zählen
+    lastTap = now;
+    if (!sure) { sure = true; del.classList.add("sure"); del.textContent = "wirklich löschen?"; return; }
     write("");
-  });
+  }
+  del.addEventListener("pointerdown", tapDelete);
+  del.addEventListener("click", tapDelete);
   // iPhone: tipp auf einen knopf soll die tastatur nicht zuerst schließen (sonst verrutscht der knopf)
-  [save, cancel, del].forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
+  [save, cancel].forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
+  del.addEventListener("mousedown", (e) => e.preventDefault());
   actions.append(save, cancel, del);
   box.append(ta, actions);
   requestAnimationFrame(() => { grow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); });
