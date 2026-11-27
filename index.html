@@ -40,6 +40,12 @@ button, input, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
 
 .page { position: relative; min-height: 100vh; padding-bottom: 80px; }
+
+/* iPhone: deckender streifen unter der statusleiste – verhindert den verschwommenen "liquid glass"-bereich */
+.topcover {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 50; pointer-events: none;
+  height: env(safe-area-inset-top, 0px); min-height: 1px; background: var(--bg);
+}
 .grid { display: grid; grid-template-columns: var(--cols); }
 .grid > * { padding: 0 16px 0 8px; min-width: 0; }
 .label { font-size: 11px; text-transform: uppercase; letter-spacing: .02em; }
@@ -130,7 +136,7 @@ button, input, textarea { font: inherit; color: inherit; }
 /* Monat: Name, darunter eine Linie, die den Monat abgrenzt */
 .month { padding-top: 48px; }
 .month .label { grid-column: 2; grid-row: 1; padding-bottom: 8px; white-space: pre-line; color: #9b9b9b; }
-.month.current .label, .month .who { color: var(--ink); }
+.month .who { color: var(--ink); }
 .month .rule { grid-column: 2 / 6; grid-row: 1; align-self: end; border-bottom: 1px solid var(--line); padding: 0; }
 .day { padding-top: 26px; }
 .month + .day { padding-top: 32px; }
@@ -226,7 +232,11 @@ footer button { border: 0; background: none; padding: 0; color: var(--soft); cur
 
   /* Touch-Flächen: mindestens 44 px hoch */
   .tools > * { height: 44px; }
-  .tools .when { gap: 6px; font-size: 12px; }
+  .tools .when { gap: 6px; font-size: 11px; }
+  /* werkzeugzeile als flex-zeile: tage links, seiten ganz rechts */
+  .tools { display: flex; justify-content: space-between; align-items: center; }
+  .tools .when, .tools .nav { flex: 0 0 auto; font-size: 11px; }
+  .tools .nav { margin-left: auto; justify-content: flex-end; }
   .when button, .when .other { display: flex; align-items: center; min-height: 44px; min-width: 44px; padding: 0 8px; }
   .when > button:first-child { padding-left: 0; }
   .when .other button { padding: 0; min-height: 44px; }
@@ -251,6 +261,7 @@ footer button { border: 0; background: none; padding: 0; color: var(--soft); cur
 </style>
 </head>
 <body>
+<div class="topcover" aria-hidden="true"></div>
 <div class="page">
   <div class="rules grid" aria-hidden="true"></div>
 
@@ -618,7 +629,9 @@ function render() {
     const month = key.slice(0, 7);
     if (month !== lastMonth) {
       const [y, mo] = month.split("-");
-      listEl.appendChild(monthRow(new Date(+y, +mo - 1, 1).toLocaleDateString("de-DE", { month: "long" }) + "\n" + y, !lastMonth, month === ago(0).slice(0, 7)));
+      const name = new Date(+y, +mo - 1, 1).toLocaleDateString("de-DE", { month: "long" });
+      const label = y === ago(0).slice(0, 4) ? name : name + "\n" + y;     // im aktuellen jahr ohne jahreszahl
+      listEl.appendChild(monthRow(label, !lastMonth, month === ago(0).slice(0, 7)));
       lastMonth = month;
     }
     const items = byDay.get(key).slice().sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
